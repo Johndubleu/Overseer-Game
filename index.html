@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Overseer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 overflow-hidden select-none">
+    <!-- 3D Viewport -->
+    <div id="viewport" class="fixed inset-0 w-screen h-screen"></div>
+    <!-- Crosshair -->
+    <div id="crosshair" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 text-white font-bold opacity-50">+</div>
+    <div id="harvest-prompt" class="hidden fixed top-[55%] left-1/2 -translate-x-1/2 z-50 px-2 py-1 bg-black/60 rounded text-xs text-white border border-white/20"></div>
+
+
+
+    <!-- Top Compact HUD -->
+    <header class="fixed top-2 left-2 right-2 z-20 flex flex-nowrap items-center justify-between gap-2 pointer-events-none max-w-full overflow-hidden">
+      <div
+        id="hud-inventory"
+        class="bg-slate-950/80 backdrop-blur px-1.5 py-1 rounded-md border border-slate-700/70 pointer-events-auto overflow-x-auto shrink"
+      ></div>
+
+      <div
+        id="hud-meta"
+        class="ml-auto min-w-0 max-w-[52vw] truncate text-right whitespace-nowrap bg-slate-950/80 backdrop-blur px-2 py-1 rounded-md border border-slate-700/70 text-[10px] sm:text-[11px] leading-tight font-medium text-cyan-200 pointer-events-auto"
+      ></div>
+    </header>
+
+    <!-- Top-Down Ghost Merge Preview Banner -->
+    <div
+      id="ghost-preview-banner"
+      class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-md bg-slate-900/90 border border-cyan-400/60 text-xs text-cyan-100 pointer-events-none shadow-lg"
+    ></div>
+
+    <!-- Structure Inspector Card (Top-Down Click) -->
+    <aside
+      id="inspect-card"
+      class="hidden fixed right-3 top-16 z-20 w-56 p-3 rounded-lg bg-slate-950/85 backdrop-blur border border-cyan-500/50 shadow-xl"
+    ></aside>
+
+    <!-- Bottom Build Palette (Top-Down Only) & Controls Hint -->
+    <footer class="fixed bottom-2 left-2 right-2 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+      <div
+        id="build-palette"
+        class="hidden flex-wrap items-center gap-1.5 bg-slate-950/85 backdrop-blur p-2 rounded-lg border border-slate-700/80 pointer-events-auto"
+      ></div>
+
+      <div class="ml-auto bg-slate-950/75 backdrop-blur px-2.5 py-1.5 rounded-lg border border-slate-700/70 text-[11px] text-slate-300">
+        <b>WASD</b> Move • <b>Space</b> Jump • <b>Click</b> Look • <b>V</b> Top-Down Build • <b>M</b> Mind • <b>E</b> Cube • <b>Tab</b> Dashboard
+      </div>
+    </footer>
+
+    <!-- Dashboard Modal (Tab): Missions, Roster & Saves -->
+    <div
+      id="dashboard-modal"
+      class="hidden fixed inset-0 z-30 flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4"
+    >
+      <div class="w-full max-w-3xl max-h-[82vh] flex flex-col rounded-xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+        <div class="flex items-center gap-1 border-b border-slate-800">
+          <button id="tab-overview" class="px-4 py-2 text-xs font-semibold text-cyan-300 border-b-2 border-cyan-500">Overview</button>
+          <button id="tab-inventory" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-slate-200">Inventory</button>
+          <button id="tab-tech" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-slate-200">Research Tree</button>
+          <button id="tab-colony" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-slate-200">Colony Mgmt</button>
+          <button id="tab-robot" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-slate-200">Robot View</button>
+        </div>
+
+        <div id="tab-content" class="p-4 overflow-y-auto">
+          <!-- Overview Tab -->
+          <div id="content-overview" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <section>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Missions & Field Guide</h3>
+              <div id="missions-list" class="space-y-1.5"></div>
+            </section>
+            <section class="space-y-4">
+               <div>
+                 <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Colony Status</h3>
+                 <div id="overview-stats" class="text-xs text-slate-300 space-y-1"></div>
+               </div>
+               <div>
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Save Management</h3>
+                  <div class="flex items-center gap-2">
+                    <button id="export-save" class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 border border-slate-600">Export Save</button>
+                    <label class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 cursor-pointer">
+                      Import Save<input id="import-save-input" type="file" accept="application/json" class="hidden" />
+                    </label>
+                  </div>
+                  <span id="import-error" class="text-[10px] text-red-400 block mt-1"></span>
+               </div>
+            </section>
+          </div>
+
+          <!-- Inventory Tab -->
+          <div id="content-inventory" class="hidden">
+             <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">Resource Breakdown</h3>
+             <div id="inventory-list" class="grid grid-cols-2 gap-2 text-xs"></div>
+          </div>
+
+          <!-- Tech Tree Tab -->
+          <div id="content-tech" class="hidden">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">Research Arcs A–D</h3>
+            <div id="tech-tree-list" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Colony Mgmt Tab -->
+          <div id="content-colony" class="hidden">
+             <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Colonizer Roster</h3>
+                <button id="recruit-colonizer" class="px-2 py-0.5 text-[11px] rounded bg-cyan-600 hover:bg-cyan-500 text-white font-medium border border-cyan-500">Recruit (+1 Pop)</button>
+             </div>
+             <div id="roster-list" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Robot Exterior Tab -->
+          <div id="content-robot" class="hidden text-center py-6">
+             <div id="robot-view-status" class="text-xs text-slate-400 mb-4 italic">Locked (Requires Mission 10)</div>
+             <svg id="robot-portrait" viewBox="0 0 100 100" class="w-32 h-32 mx-auto mb-4 hidden">
+               <circle cx="50" cy="50" r="40" stroke="#22d3ee" stroke-width="4" fill="none" />
+               <path d="M30 40 L70 40 M30 60 L70 60" stroke="#f8fafc" stroke-width="2" />
+             </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div
+      id="start-overlay"
+      class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4"
+    >
+      <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 text-center shadow-2xl space-y-5">
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight text-cyan-300">OVERSEER</h1>
+          <p class="text-xs text-slate-400 mt-1">Frontier Colony &amp; Quantum Cube Engineering</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            id="start-survival"
+            type="button"
+            class="px-4 py-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm transition shadow"
+          >
+            Enter Frontier (Survival)
+          </button>
+          <button
+            id="start-sandbox"
+            type="button"
+            class="px-4 py-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold text-sm transition"
+          >
+            Enter Frontier (Sandbox)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

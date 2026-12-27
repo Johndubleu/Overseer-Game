@@ -1,0 +1,52 @@
+# Overseer — Master Handoff & Specification Document
+
+Last Updated: December 27, 2026
+
+---
+
+## 1. Project Overview & Tech Stack
+- **Title:** Overseer
+- **Genre:** Stylized 3D sci-fi/industrial colony-management survival & automation game.
+- **Stack:** Vite + TypeScript + Three.js, Tailwind CSS CDN, procedural canvas textures, and Web Audio synth SFX (zero external assets).
+- **Simultaneous Zones (all loaded):**
+  1. **Frontier (Surface):** Main colony build area, resource nodes, colonizers, Beacon, day/solar cycle.
+  2. **Robot's Mind (`M`):** Diegetic control hub & Tech Tree chamber with 3 alcoves (Research, Blueprints, Armor).
+  3. **Quantum Cube Interior (`E`):** `9×9×6` pocket-dimension workshop/automation room.
+- **Game Modes:**
+  - **Survival:** Resource costs, upkeep, power/era gating, Quantum Cube locked behind Era 3 / Mission 10 thresholds.
+  - **Sandbox:** Free building, gate bypass enabled.
+
+---
+
+## 2. Locked Contracts & Core Mechanics
+Do not break these invariants without explicitly updating this file:
+- **Grid:** `GRID_SIZE = 4`.
+- **Shelter Merging (Top-Down snap):**
+  - `1×2` adjacent Shelters → **Duplex** (`5` pop capacity).
+  - `2×2` block (4 Shelters or 2 parallel Duplexes) → **Manor** (`12` pop capacity, upkeep discount).
+- **Quantum Cube Progression Gate (Survival):** Requires Mission 10 completion plus Solar panel/power and Steel/Frame thresholds.
+- **Primary Terminology:** Human workers are called **colonizers**.
+- **Build Verification Contract:** Always finish multi-file work with:
+  ```bash
+  npx tsc --noEmit && npm run build
+
+- **Dashboard (Pass B):** Implemented dynamic tabbed interface (Overview, Inventory, Research, Colony, Robot View).
+- **Tech Tree (Pass B):** Added strict prerequisite gating (mission-based) to research nodes.
+- **Robot Exterior (Pass B):** Added gated robot telemetry visualization upon Mission 10 completion.
+- **Pass 1 Fixes:** 
+  - Increased building scale for better readability.
+  - Enabled Mind Palace navigation (WASD/Drag look) within chamber boundaries.
+  - Restricted tree regrowth to Forester Lodge + forester activity.
+  - Implemented building scaffolding and builder colonizer task logic.
+  - Improved recruit feedback and modal layering for harvesting.
+
+
+---
+
+## 3. Playtest Updates & Changes (Pass A)
+- **Zone Isolation:** Frontier/Mind/Cube groups now properly toggle visibility to prevent distance clipping/bleeding.
+- **Visuals:** Buildings scaled up and given unique procedural silhouettes.
+- **HUD:** 
+  - Added centered crosshair for FP Frontier exploration.
+  - Added contextual resource harvest prompt ("[F] Harvest ...").
+  - Recruit button now provides dynamic feedback on blocks (Shelter cap, Resource costs).
