@@ -63,5 +63,12 @@ Do not break these invariants without explicitly updating this file:
   - **Shelter Pop Cap:** Triggered `recomputeShelterMerges()` upon completion and added build progress indicators to UI.
   - **Building Proportions:** Reset footprints to 1.0; increased vertical height for better visual hierarchy and readability.
 
+## 4. Visual Polish (Task B)
+- **Frontier:** Added procedural horizon ring. Softened lighting/shadows. Refined ground texture (warmer, dirt variation).
+- **Buildings:** Added emissive windows and structural trim.
+- **Verification:** Updated for Task B (Dec 27, 2026).
+
+---
+
 ---
 

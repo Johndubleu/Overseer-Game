@@ -23,24 +23,28 @@ export interface SceneContext {
 
 function createProceduralGroundTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 512; // Increased resolution
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#3c5643';
-  ctx.fillRect(0, 0, 256, 256);
+  
+  // Base warmer grass
+  ctx.fillStyle = '#4a6750';
+  ctx.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 1800; i++) {
-    const x = Math.random() * 256;
-    const y = Math.random() * 256;
-    const shade = Math.random();
-    ctx.fillStyle = shade > 0.65 ? 'rgba(110,148,112,0.18)' : shade > 0.3 ? 'rgba(32,48,37,0.22)' : 'rgba(92,82,62,0.12)';
-    ctx.fillRect(x, y, 3, 3);
+  // Dirt/Stone speckling
+  for (let i = 0; i < 4000; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const r = Math.random();
+    // Warmer variations
+    ctx.fillStyle = r > 0.8 ? 'rgba(150, 160, 110, 0.25)' : r > 0.4 ? 'rgba(30, 40, 20, 0.3)' : 'rgba(100, 80, 60, 0.15)';
+    ctx.fillRect(x, y, Math.random() * 4, Math.random() * 4);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(28, 28);
+  tex.repeat.set(14, 14); // Adjusted repeat for scale
   return tex;
 }
 
@@ -98,18 +102,31 @@ export function initScene(container: HTMLElement): SceneContext {
   container.innerHTML = '';
   container.appendChild(renderer.domElement);
 
-  const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.72);
+  const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.5); // Softer ambient
   scene.add(ambientLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.35);
+  const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.1); // Slightly softer sun
   sunLight.position.set(35, 58, 28);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
+  // Improved shadow tuning
+  sunLight.shadow.camera.left = -60;
+  sunLight.shadow.camera.right = 60;
+  sunLight.shadow.camera.top = 60;
+  sunLight.shadow.camera.bottom = -60;
+  sunLight.shadow.bias = -0.0005; 
   scene.add(sunLight);
 
   // 1. FRONTIER (Surface)
   const frontierGroup = new THREE.Group();
   frontierGroup.add(createSkyDome());
+  
+  // Add distant horizon ring
+  const horizonGeo = new THREE.CylinderGeometry(110, 115, 20, 64, 1, true);
+  const horizonMat = new THREE.MeshBasicMaterial({ color: 0x5a7d65, side: THREE.BackSide, transparent: true, opacity: 0.8 });
+  const horizon = new THREE.Mesh(horizonGeo, horizonMat);
+  horizon.position.y = 8;
+  frontierGroup.add(horizon);
 
   const groundTex = createProceduralGroundTexture();
   const woodTex = createWoodTexture();
@@ -362,9 +379,10 @@ function createBuildingMesh(b: Building, woodTex: THREE.CanvasTexture): THREE.Gr
     bulb.position.y = 2.9;
     g.add(bulb);
   } else {
+  // Building polish: warm emissive windows, trim bands, subtle foundation edges
   const body = new THREE.Group();
   
-  // Base geometry for buildings
+  // Base geometry
   const main = new THREE.Mesh(
     new THREE.BoxGeometry(2.8, 2.1, 2.8),
     new THREE.MeshStandardMaterial({
@@ -375,6 +393,24 @@ function createBuildingMesh(b: Building, woodTex: THREE.CanvasTexture): THREE.Gr
   );
   main.position.y = 1.05;
   body.add(main);
+  
+  // Trim bands
+  const trim = new THREE.Mesh(
+    new THREE.BoxGeometry(3.0, 0.2, 3.0),
+    new THREE.MeshStandardMaterial({ color: 0x334155 })
+  );
+  trim.position.y = 2.0;
+  body.add(trim);
+
+  // Warm windows (emissive)
+  if (b.kind === 'shelter' || b.kind === 'bakery') {
+    const win = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.6, 0.6),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.6 })
+    );
+    win.position.set(0, 1.2, 1.41);
+    body.add(win);
+  }
 
   // Distincive Silhouettes
   if (b.kind === 'shelter') {
