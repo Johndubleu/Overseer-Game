@@ -73,7 +73,7 @@ Do not break these invariants without explicitly updating this file:
 - **Research Tree:** Hidden "Requires Mission X" labels for unlocked tech; nodes now correctly highlight green when requirements met.
 
 ## 6. Active Defects
-- **Mind Palace:** WASD/mouse-look still stuck/clamped inside chamber boundaries.
+- None.
 
 ---
 
