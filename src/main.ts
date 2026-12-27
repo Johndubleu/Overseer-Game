@@ -685,6 +685,15 @@ export function bootOverseer(): void {
       saveGameState(state);
       renderHud();
     }
+    // Update Recruit button UI
+    const recruitBtn = el('recruit-colonizer') as HTMLButtonElement | null;
+    if (recruitBtn) {
+      const status = getRecruitStatus();
+      recruitBtn.disabled = status.disabled;
+      recruitBtn.textContent = status.message;
+      recruitBtn.title = status.disabled ? status.message : 'Click to recruit a new colonizer';
+    }
+
   });
 
   // Recruit feedback helper
@@ -736,7 +745,7 @@ export function bootOverseer(): void {
     const moveSpeed = (keysHeld.has('ShiftLeft') ? 18 : 10) * dt;
     const forward = (keysHeld.has('KeyW') ? 1 : 0) - (keysHeld.has('KeyS') ? 1 : 0);
     const strafe = (keysHeld.has('KeyD') ? 1 : 0) - (keysHeld.has('KeyA') ? 1 : 0);
-    if (state.zone === 'frontier' && !isModalOpen()) {
+    if (state.zone === 'frontier' || state.zone === 'mind') {
       if (forward !== 0 || strafe !== 0) {
         if (state.camera.topDown) {
           state.camera.x += strafe * moveSpeed * 1.6;
@@ -746,6 +755,17 @@ export function bootOverseer(): void {
           const cosY = Math.cos(state.camera.yaw);
           state.camera.x += (sinY * forward + cosY * strafe) * moveSpeed;
           state.camera.z -= (cosY * forward - sinY * strafe) * moveSpeed;
+          
+          // Clamp Mind Palace movement
+          if (state.zone === 'mind') {
+             const radius = 17;
+             const dist = Math.hypot(state.camera.x, state.camera.z);
+             if (dist > radius) {
+                const angle = Math.atan2(state.camera.z, state.camera.x);
+                state.camera.x = Math.cos(angle) * radius;
+                state.camera.z = Math.sin(angle) * radius;
+             }
+          }
         }
       }
 

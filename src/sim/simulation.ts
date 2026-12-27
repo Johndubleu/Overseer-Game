@@ -72,24 +72,29 @@ function updateTreeAndNodeRegrowth(state: GameState, dt: number): void {
   // Forester-driven regrowth: only regrow if Lodge exists AND has forester
   const hasForesterLodge = state.buildings.some((b) => b.kind === 'forester_lodge' && b.complete);
   const hasForesterWorker = state.colonizers.some((c) => c.job === 'forester');
-  if (!hasForesterLodge || !hasForesterWorker) {
-    // No active forester/lodge means NO passive regrowth
-    return;
-  }
-  const rateMultiplier = 2.6;
+  
+  // Decoupled regrowth for stone/iron (passive)
+  const isTree = (n: ResourceNode) => n.kind === 'tree';
+
   for (const n of state.resourceNodes) {
     if (n.remaining > 0) {
       n.regrowProgress = 1;
       continue;
     }
+    
+    // Check if it should regrow based on gate
+    if (isTree(n) && (!hasForesterLodge || !hasForesterWorker)) {
+        continue;
+    }
+    
     const baseSec = n.kind === 'tree' ? PASSIVE_REGROW_SECONDS : FORESTER_REGROW_SECONDS * 2.5;
+    const rateMultiplier = 2.6;
     n.regrowProgress = Math.min(1, n.regrowProgress + (dt * rateMultiplier) / baseSec);
     if (n.regrowProgress >= 1) {
       n.remaining = n.maxRemaining;
       n.depletedAt = null;
     }
   }
-
 }
 
 function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {

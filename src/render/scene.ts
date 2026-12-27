@@ -431,6 +431,9 @@ function createBuildingMesh(b: Building, woodTex: THREE.CanvasTexture): THREE.Gr
   g.add(body);
   // Increase building scale
   g.scale.set(1.8, 1.8, 1.8);
+  
+  // Base scale already set on 'g' at line 433, scaleY applied in updateVisuals
+
   }
 
   g.position.set(b.x, 0, b.z);
@@ -580,7 +583,7 @@ export function updateVisuals(ctx: SceneContext, state: GameState, dt: number): 
     }
     mesh.position.set(b.x, 0, b.z);
     const scaleY = b.complete ? 1 : 0.35 + 0.65 * b.progress;
-    mesh.scale.set(1, scaleY, 1);
+    mesh.scale.set(1.8, 1.8 * scaleY, 1.8);
   }
 
   // Sync Duplex & Manor merge banners

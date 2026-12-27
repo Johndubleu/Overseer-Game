@@ -41,6 +41,14 @@ Do not break these invariants without explicitly updating this file:
   - Improved recruit feedback and modal layering for harvesting.
 
 
+- [x] Building scale preserved in updateVisuals().
+- [x] Mind Palace navigation (WASD/Mouse-look) enabled with boundary clamping.
+- [x] Forester/Tree regrowth gated; stone/iron regrowth decoupled.
+- [x] Inventory tab displays resource icons and live data.
+- [x] Research Tree grouped by arcs A-D with visual hierarchy and gating.
+- [x] Recruit button UI updated with `getRecruitStatus()` in `renderHud()`.
+- [x] Crosshair/Harvest UI improved; Dashboard z-index fix implemented.
+
 ---
 
 ## 3. Playtest Updates & Changes (Pass A)
