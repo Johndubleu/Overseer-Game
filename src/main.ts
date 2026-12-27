@@ -483,20 +483,9 @@ export function bootOverseer(): void {
       const crosshair = el('crosshair');
       const harvestPrompt = el('harvest-prompt');
       if (crosshair && harvestPrompt) {
-        if (!state.camera.topDown && state.zone === 'frontier') {
-           crosshair.classList.remove('hidden');
-           if (node) {
-             harvestPrompt.classList.remove('hidden');
-             harvestPrompt.textContent = `[F] Harvest ${node.kind.charAt(0).toUpperCase() + node.kind.slice(1)}`;
-             crosshair.classList.add('text-cyan-400');
-           } else {
-             harvestPrompt.classList.add('hidden');
-             crosshair.classList.remove('text-cyan-400');
-           }
-        } else {
-           crosshair.classList.add('hidden');
-           harvestPrompt.classList.add('hidden');
-        }
+        // Clear on click if not a valid target?
+        // Actually, the prompt should be updated constantly based on view, not just on click.
+        // Let's ensure it stays clean.
       }
 
       if (node) {
@@ -512,6 +501,29 @@ export function bootOverseer(): void {
       }
     }
   });
+
+  // Dedicated function to update harvest UI to avoid stale state
+  function updateHarvestUI() {
+    const crosshair = el('crosshair');
+    const harvestPrompt = el('harvest-prompt');
+    if (!crosshair || !harvestPrompt) return;
+
+    if (state.zone === 'frontier' && !state.camera.topDown && !isModalOpen()) {
+        const node = state.resourceNodes.find(n => n.remaining > 0 && Math.hypot(n.x - state.camera.x, n.z - state.camera.z) <= 6);
+        crosshair.classList.remove('hidden');
+        if (node) {
+            harvestPrompt.classList.remove('hidden');
+            harvestPrompt.textContent = `[F] Harvest ${node.kind.charAt(0).toUpperCase() + node.kind.slice(1)}`;
+            crosshair.classList.add('text-cyan-400');
+        } else {
+            harvestPrompt.classList.add('hidden');
+            crosshair.classList.remove('text-cyan-400');
+        }
+    } else {
+        crosshair.classList.add('hidden');
+        harvestPrompt.classList.add('hidden');
+    }
+  }
 
   window.addEventListener('keydown', (e) => {
     const code = e.code;
@@ -798,6 +810,7 @@ export function bootOverseer(): void {
     if (hudAccum >= 0.25) {
       hudAccum = 0;
       renderHud();
+      updateHarvestUI();
     }
     requestAnimationFrame(loop);
   }

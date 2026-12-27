@@ -552,8 +552,26 @@ export function applyZoneAtmosphere(ctx: SceneContext, state: GameState): void {
 
 export function syncCameraFromState(ctx: SceneContext, state: GameState): void {
   if (state.zone === 'mind') {
-    ctx.camera.position.set(0, 153, 20);
-    ctx.camera.lookAt(0, 142.5, -1);
+    // Eye height is roughly EYE_HEIGHT (2.0)
+    // The camera should look around, not be fixed.
+    // The previous implementation was:
+    // ctx.camera.position.set(0, 153, 20);
+    // ctx.camera.lookAt(0, 142.5, -1);
+    
+    // We want camera to be inside at eye height (y=2.0, relative to mindGroup y=140).
+    // So absolute Y position should be 140 + 2.0 = 142.0.
+    
+    // Wait, the mindGroup position is 140.
+    // So if the camera position is relative to the scene,
+    // it should be at y = 142.0.
+    
+    ctx.camera.position.set(state.camera.x, state.camera.y + 140, state.camera.z);
+    
+    // Look direction from yaw/pitch
+    const lookX = state.camera.x + Math.sin(state.camera.yaw) * Math.cos(state.camera.pitch) * 12;
+    const lookY = (state.camera.y + 140) + Math.sin(state.camera.pitch) * 12;
+    const lookZ = state.camera.z - Math.cos(state.camera.yaw) * Math.cos(state.camera.pitch) * 12;
+    ctx.camera.lookAt(lookX, lookY, lookZ);
     return;
   }
   if (state.zone === 'cube') {
