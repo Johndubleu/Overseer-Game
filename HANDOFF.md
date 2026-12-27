@@ -58,3 +58,10 @@ Do not break these invariants without explicitly updating this file:
   - Added centered crosshair for FP Frontier exploration.
   - Added contextual resource harvest prompt ("[F] Harvest ...").
   - Recruit button now provides dynamic feedback on blocks (Shelter cap, Resource costs).
+- **Pass A Fixes (Dec 27, 2026):**
+  - **Colonizer Job Fix:** Replaced inline `onchange` handlers with robust DOM listeners to ensure `c.job` updates properly in state.
+  - **Shelter Pop Cap:** Triggered `recomputeShelterMerges()` upon completion and added build progress indicators to UI.
+  - **Building Proportions:** Reset footprints to 1.0; increased vertical height for better visual hierarchy and readability.
+
+---
+

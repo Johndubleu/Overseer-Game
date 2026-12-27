@@ -108,6 +108,8 @@ function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {
       pending.progress = Math.min(1, pending.progress + dt / buildTime);
       c.status = `Building ${BUILDING_DEFS[pending.kind].label} (${Math.round(pending.progress * 100)}%)`;
       if (pending.progress >= 1) {
+        pending.progress = 1;
+
         pending.complete = true;
         recomputeShelterMerges(state);
       }

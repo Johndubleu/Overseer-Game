@@ -249,17 +249,24 @@ export function bootOverseer(): void {
 
     const roster = el('roster-list');
     if (roster) {
-      roster.innerHTML = state.colonizers
-        .map(
-          (c) =>
-            `<div class="flex items-center justify-between text-xs py-1 border-b border-slate-800">
-              <span><b>${c.name}</b></span>
-              <select class="bg-slate-800 text-cyan-300 rounded px-1" onchange="__overseerAssignJob('${c.id}', this.value as any)">
-                ${JOB_OPTIONS.map((job) => `<option value="${job}" ${c.job === job ? 'selected' : ''}>${job}</option>`).join('')}
-              </select>
-            </div>`
-        )
-        .join('');
+      roster.innerHTML = '';
+      state.colonizers.forEach((c) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between text-xs py-1 border-b border-slate-800';
+        div.innerHTML = `
+          <span><b>${c.name}</b></span>
+          <select class="job-select bg-slate-800 text-cyan-300 rounded px-1" data-id="${c.id}">
+            ${JOB_OPTIONS.map((job) => `<option value="${job}" ${c.job === job ? 'selected' : ''}>${job}</option>`).join('')}
+          </select>
+        `;
+        roster.appendChild(div);
+      });
+      roster.querySelectorAll('.job-select').forEach((el) => {
+        el.addEventListener('change', (e) => {
+          const select = e.target as HTMLSelectElement;
+          (window as unknown as Record<string, Function>).__overseerAssignJob(select.dataset.id!, select.value);
+        });
+      });
     }
 
     // Tech Tree Tab
