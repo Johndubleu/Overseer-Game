@@ -66,7 +66,14 @@ Do not break these invariants without explicitly updating this file:
 ## 4. Visual Polish (Task B)
 - **Frontier:** Added procedural horizon ring. Softened lighting/shadows. Refined ground texture (warmer, dirt variation).
 - **Buildings:** Added emissive windows and structural trim.
-- **Verification:** Updated for Task B (Dec 27, 2026).
+
+## 5. Playtest Fixes (Task C - Dec 27, 2026)
+- **Building Height Tuning:** Reduced vertical scale from 2.2 to 1.45.
+- **Quantum Cube Entry:** Restricted entry to proximity (<= 8m) of a completed Quantum Cube building.
+- **Research Tree:** Hidden "Requires Mission X" labels for unlocked tech; nodes now correctly highlight green when requirements met.
+
+## 6. Active Defects
+- **Mind Palace:** WASD/mouse-look still stuck/clamped inside chamber boundaries.
 
 ---
 

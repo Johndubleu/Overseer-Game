@@ -619,7 +619,7 @@ export function updateVisuals(ctx: SceneContext, state: GameState, dt: number): 
     }
     mesh.position.set(b.x, 0, b.z);
     const scaleY = b.complete ? 1 : 0.35 + 0.65 * b.progress;
-    mesh.scale.set(1.0, 2.2 * scaleY, 1.0);
+    mesh.scale.set(1.0, 1.45 * scaleY, 1.0);
   }
 
   // Sync Duplex & Manor merge banners

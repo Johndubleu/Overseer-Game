@@ -287,7 +287,7 @@ export function bootOverseer(): void {
             ${canActuallyUnlock && !isUnlocked ? `<button class="text-[10px] px-1.5 py-0.5 bg-cyan-700 rounded" onclick="__overseerUnlockTech('${t.id}')">Unlock</button>` : ''}
           </div>
           <div class="text-[11px] text-slate-400">${t.description}</div>
-          ${!missionDone ? `<div class="text-[10px] text-red-400 mt-1">Requires Mission ${t.missionId}</div>` : ''}
+          ${!isUnlocked && !missionDone ? `<div class="text-[10px] text-red-400 mt-1">Requires Mission ${t.missionId}</div>` : ''}
         </div>`;
       }).join('');
     }
@@ -565,10 +565,15 @@ export function bootOverseer(): void {
       renderHud();
     } else if (code === 'KeyE') {
       const hasCube = state.buildings.some((b) => b.kind === 'quantum_cube' && b.complete);
+      const distToCube = hasCube ? Math.hypot(
+        state.buildings.find(b => b.kind === 'quantum_cube' && b.complete)!.x - state.camera.x,
+        state.buildings.find(b => b.kind === 'quantum_cube' && b.complete)!.z - state.camera.z
+      ) : Infinity;
+
       if (state.zone === 'cube') {
         state.zone = 'frontier';
         SFX.updateQcHum(false);
-      } else if (hasCube || state.mode === 'sandbox') {
+      } else if ((hasCube && distToCube <= 8) || state.mode === 'sandbox') {
         document.exitPointerLock?.();
         state.zone = 'cube';
         SFX.updateQcHum(true);
