@@ -1,5 +1,4 @@
 import { TECH_TREE_NODES, type TechNodeDef } from "../data/defs";
-import { SFX } from "../audio/sfx";
 
 export class TechTreeUI {
   private container: HTMLElement;
@@ -64,7 +63,6 @@ export class TechTreeUI {
     if (status === "available") {
       card.onclick = () => {
           this.onUnlock(node.id);
-          SFX.ding();
       };
     }
     

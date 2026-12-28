@@ -1,11 +1,13 @@
 # Active Context
 
 ## Status
-- Step 2 (Modular A* Pathfinding) is completed.
-- Colonizers now use cached A* paths to navigate around buildings.
-- A fallback to direct movement is implemented for unreachable targets.
-## Recent Changes
-- Implemented foundational structure for Visual Branching Tech Tree.
-- Updated `src/data/defs.ts` to include layout metadata (era, col, row) for tech nodes.
-- Created `src/ui/TechTree.ts` to render tech nodes and SVG connections.
+- Step 3B (Era Overbuilding & Robot Chassis Upgrades) completed.
+- TechTree SFX cleanup completed.
+- Four tiered robot chassis upgrades are implemented in data, state, UI, and simulation.
+- Era Overbuilding is available for completed Shelters and Solar Arrays.
 
+## Recent Changes
+- Updated save migration to preserve or safely default v3 robot upgrade levels.
+- Added an emoji-free Chassis Console in the Mind zone (C key).
+- Added in-place Shelter and Solar Array overbuilding in the top-down inspector.
+- Applied mining, movement, carry, battery, and solar upgrades in simulation.

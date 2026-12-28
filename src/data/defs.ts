@@ -26,6 +26,14 @@ export type BuildingKind =
 
 export type ResourceCost = Partial<Record<ResourceKey, number>>;
 
+export interface EraOverbuildDef {
+  label: string;
+  era: number;
+  requiredTechId: string;
+  cost: ResourceCost;
+  powerDelta?: number;
+}
+
 export interface BuildingDef {
   kind: BuildingKind;
   label: string;
@@ -35,7 +43,28 @@ export interface BuildingDef {
   requiresQuantumGate?: boolean;
   footprint: { w: number; d: number };
   buildTimeSec?: number;
+  eraOverbuild?: EraOverbuildDef;
 
+}
+
+export type RobotUpgradeKey =
+  | 'miningSpeed'
+  | 'movementSpeed'
+  | 'carryCapacity'
+  | 'batteryEfficiency';
+
+export interface RobotUpgradeTierDef {
+  level: number;
+  label: string;
+  cost: ResourceCost;
+  multiplier: number;
+}
+
+export interface RobotUpgradeDef {
+  key: RobotUpgradeKey;
+  label: string;
+  description: string;
+  tiers: RobotUpgradeTierDef[];
 }
 
 export interface RecipeDef {
@@ -75,7 +104,7 @@ export const FORESTER_REGROW_SECONDS = 18;
 export const PASSIVE_REGROW_SECONDS = 48;
 export const HAUL_SPEED = 6.2;
 export const SAVE_KEY = 'overseer_save_v1';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export const QUANTUM_CUBE_GATE = {
   requiredMissionId: 10,
@@ -93,6 +122,13 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     powerDelta: 0,
     buildTimeSec: 10,
     footprint: { w: 1, d: 1 },
+    eraOverbuild: {
+      label: 'Reinforced Shelter',
+      era: 2,
+      requiredTechId: 'tech_b1',
+      cost: { wood: 10, stone: 8, planks: 4 },
+      powerDelta: 0,
+    },
   },
   storage: {
     kind: 'storage',
@@ -157,6 +193,13 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     powerDelta: 12,
     buildTimeSec: 30,
     footprint: { w: 1, d: 1 },
+    eraOverbuild: {
+      label: 'Helio Array',
+      era: 4,
+      requiredTechId: 'tech_c4',
+      cost: { iron: 8, steel: 8, frames: 4 },
+      powerDelta: 18,
+    },
   },
   sidewalk: {
     kind: 'sidewalk',
@@ -185,6 +228,49 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     footprint: { w: 2, d: 2 },
   },
 };
+
+export const ROBOT_UPGRADE_DEFS: RobotUpgradeDef[] = [
+  {
+    key: 'miningSpeed',
+    label: 'Mining Speed',
+    description: 'Accelerates automated resource harvesting cycles.',
+    tiers: [
+      { level: 1, label: 'Servo Edge', cost: { iron: 4, wood: 4 }, multiplier: 1.15 },
+      { level: 2, label: 'Torque Drive', cost: { iron: 8, steel: 2 }, multiplier: 1.30 },
+      { level: 3, label: 'Pulsed Extraction', cost: { steel: 6, frames: 3 }, multiplier: 1.50 },
+    ],
+  },
+  {
+    key: 'movementSpeed',
+    label: 'Movement Speed',
+    description: 'Increases colonizer and robot traversal speed.',
+    tiers: [
+      { level: 1, label: 'Light Struts', cost: { iron: 4, planks: 2 }, multiplier: 1.10 },
+      { level: 2, label: 'Mag-Lock Joints', cost: { iron: 8, frames: 2 }, multiplier: 1.25 },
+      { level: 3, label: 'Vector Actuators', cost: { steel: 6, frames: 4 }, multiplier: 1.45 },
+    ],
+  },
+  {
+    key: 'carryCapacity',
+    label: 'Carry Capacity',
+    description: 'Raises the amount carried before a colonizer returns to the Beacon.',
+    tiers: [
+      { level: 1, label: 'Reinforced Racks', cost: { wood: 6, iron: 3 }, multiplier: 1.25 },
+      { level: 2, label: 'Stack Frame', cost: { planks: 6, iron: 6 }, multiplier: 1.50 },
+      { level: 3, label: 'Bulk Harness', cost: { frames: 4, steel: 5 }, multiplier: 2.00 },
+    ],
+  },
+  {
+    key: 'batteryEfficiency',
+    label: 'Battery Efficiency',
+    description: 'Reduces battery discharge and improves charge retention.',
+    tiers: [
+      { level: 1, label: 'Cell Isolation', cost: { stone: 6, iron: 4 }, multiplier: 1.15 },
+      { level: 2, label: 'Pulse Regulation', cost: { iron: 8, steel: 3 }, multiplier: 1.30 },
+      { level: 3, label: 'Quantum Buffer', cost: { steel: 8, frames: 5 }, multiplier: 1.50 },
+    ],
+  },
+];
 
 export const RECIPES: Record<string, RecipeDef> = {
   planks: {

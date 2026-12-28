@@ -4,6 +4,7 @@ import {
   FORESTER_REGROW_SECONDS,
   MISSION_DEFS,
   PASSIVE_REGROW_SECONDS,
+  ROBOT_UPGRADE_DEFS,
   RECIPES,
   TECH_TREE_NODES,
   UPKEEP_CYCLE_SECONDS,
@@ -98,8 +99,15 @@ function updateTreeAndNodeRegrowth(state: GameState, dt: number): void {
   }
 }
 
+function getRobotMultiplier(state: GameState, key: 'miningSpeed' | 'movementSpeed' | 'carryCapacity' | 'batteryEfficiency'): number {
+  const level = Math.min(3, Math.max(0, Number(state.robotUpgrades?.[key] ?? 0) || 0));
+  if (level === 0) return 1;
+  const def = ROBOT_UPGRADE_DEFS.find((upgrade) => upgrade.key === key);
+  return def?.tiers[level - 1]?.multiplier ?? 1;
+}
+
 function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {
-  const speed = 6.2;
+  const speed = 6.2 * getRobotMultiplier(state, 'movementSpeed');
 
   const pending = state.buildings.find((b) => !b.complete);
   if (c.job === 'builder' && pending) {
@@ -138,9 +146,12 @@ function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {
     }
     if (moveToward(c, node.x, node.z, speed, dt)) {
       c.status = `Harvesting ${node.kind}`;
-      if (c.actionTimer >= BASE_HARVEST_DURATION) {
+      if (c.actionTimer >= BASE_HARVEST_DURATION / getRobotMultiplier(state, 'miningSpeed')) {
         c.actionTimer = 0;
-        const yieldAmt = Math.min(4, node.remaining);
+        const yieldAmt = Math.min(
+          4 * getRobotMultiplier(state, 'carryCapacity'),
+          node.remaining
+        );
         node.remaining -= yieldAmt;
         if (node.remaining <= 0) node.depletedAt = state.simTime;
         const carryKind: ResourceKey = node.kind === 'tree' ? 'wood' : node.kind;
@@ -203,14 +214,21 @@ function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {
 }
 
 function runSolarAndPowerTick(state: GameState, dt: number): void {
-  const panels = getSolarPanelCount(state);
   const dayPhase = 0.5 + 0.5 * Math.sin((state.simTime / 60) * Math.PI * 2);
-  const outputPerPanel = 12 * (0.35 + 0.65 * dayPhase);
-  state.solarPower = Math.round(panels * outputPerPanel);
+  const outputFactor = 0.35 + 0.65 * dayPhase;
+  state.solarPower = state.buildings
+    .filter((b) => b.kind === 'solar_panel' && b.complete)
+    .reduce((sum, b) => {
+      const maxOutput = b.powerDeltaOverride ?? BUILDING_DEFS.solar_panel.powerDelta;
+      return sum + Math.round(maxOutput * outputFactor);
+    }, 0);
   state.mechanicalPower = getMechanicalPower(state);
 
   const netLoad = state.solarPower + state.mechanicalPower;
-  const chargeDelta = netLoad >= 0 ? dt * 2.2 : -dt * 1.4;
+  const batteryEfficiency = getRobotMultiplier(state, 'batteryEfficiency');
+  const chargeDelta = netLoad >= 0
+    ? dt * 2.2 * batteryEfficiency
+    : -dt * 1.4 / batteryEfficiency;
   state.batteryCharge = Math.min(100, Math.max(0, state.batteryCharge + chargeDelta));
 }
 

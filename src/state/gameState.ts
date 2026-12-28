@@ -23,13 +23,32 @@ export type ColonizerJob =
   | 'baker'
   | 'smelter'
   | 'builder'
-  | 'qc_worker';
+  | 'qc_worker'
+  | 'upgrade_mining'
+  | 'upgrade_movement'
+  | 'upgrade_capacity'
+  | 'upgrade_battery';
+
+export type ColonizerPriority = 0 | 1 | 2 | 3 | 4;
+export type CoreJobRole = 'Mine' | 'Farm' | 'Haul' | 'Build' | 'Craft';
+export type JobPriorityMap = Record<CoreJobRole, ColonizerPriority>;
+
+export function createDefaultJobPriorities(job?: ColonizerJob): JobPriorityMap {
+  const priorities: JobPriorityMap = { Mine: 0, Farm: 0, Haul: 0, Build: 0, Craft: 0 };
+  if (job === 'miner' || job === 'woodcutter' || job === 'forester') priorities.Mine = 3;
+  if (job === 'farmer') priorities.Farm = 3;
+  if (job === 'hauler') priorities.Haul = 3;
+  if (job === 'builder') priorities.Build = 3;
+  if (job === 'smelter' || job === 'miller' || job === 'baker' || job === 'qc_worker') priorities.Craft = 3;
+  return priorities;
+}
 
 export interface Colonizer {
   id: string;
   name: string;
   job: ColonizerJob;
   priority: number;
+  jobPriorities: JobPriorityMap;
   x: number;
   z: number;
   carry: CarryItem | null;
@@ -40,6 +59,13 @@ export interface Colonizer {
 }
 
 
+export interface RobotUpgrades {
+  miningSpeed: number;
+  movementSpeed: number;
+  carryCapacity: number;
+  batteryEfficiency: number;
+}
+
 export interface GameState {
   version: number;
   mode: GameMode;
@@ -47,6 +73,8 @@ export interface GameState {
   simTime: number;
   upkeepTimer: number;
   upkeepCyclesCompleted: number;
+  robotUpgrades: RobotUpgrades;
+
   totalHarvestedCore: number;
   qcCyclesCompleted: number;
   sandboxGateBypass: boolean;
@@ -125,6 +153,12 @@ export function createInitialState(mode: GameMode = 'survival'): GameState {
           water: 50,
         }
       : createInitialInventory(),
+    robotUpgrades: {
+      miningSpeed: 0,
+      movementSpeed: 0,
+      carryCapacity: 0,
+      batteryEfficiency: 0,
+    },
     mechanicalPower: 12,
     solarPower: isSandbox ? 48 : 0,
     batteryCharge: isSandbox ? 100 : 20,
@@ -136,10 +170,10 @@ export function createInitialState(mode: GameMode = 'survival'): GameState {
     buildings: [],
     mergedGroups: [],
     colonizers: [
-      { id: 'c1', name: 'Vesper', job: 'woodcutter', priority: 3, x: 6, z: 4, carry: null, actionTimer: 0, status: 'Idle' },
-      { id: 'c2', name: 'Kael', job: 'miner', priority: 3, x: -8, z: 6, carry: null, actionTimer: 0, status: 'Idle' },
-      { id: 'c3', name: 'Orin', job: 'hauler', priority: 3, x: 2, z: -6, carry: null, actionTimer: 0, status: 'Idle' },
-      { id: 'c4', name: 'Lyra', job: 'farmer', priority: 3, x: 10, z: -4, carry: null, actionTimer: 0, status: 'Idle' },
+      { id: 'c1', name: 'Vesper', job: 'woodcutter', priority: 3, jobPriorities: createDefaultJobPriorities('woodcutter'), x: 6, z: 4, carry: null, actionTimer: 0, status: 'Idle' },
+      { id: 'c2', name: 'Kael', job: 'miner', priority: 3, jobPriorities: createDefaultJobPriorities('miner'), x: -8, z: 6, carry: null, actionTimer: 0, status: 'Idle' },
+      { id: 'c3', name: 'Orin', job: 'hauler', priority: 3, jobPriorities: createDefaultJobPriorities('hauler'), x: 2, z: -6, carry: null, actionTimer: 0, status: 'Idle' },
+      { id: 'c4', name: 'Lyra', job: 'farmer', priority: 3, jobPriorities: createDefaultJobPriorities('farmer'), x: 10, z: -4, carry: null, actionTimer: 0, status: 'Idle' },
     ],
     camera: { x: 0, y: 5, z: 24, yaw: 0, pitch: -0.12, topDown: false },
   };
@@ -285,7 +319,8 @@ export function getMechanicalPower(state: GameState): number {
   for (const b of state.buildings) {
     if (!b.complete) continue;
     const def = BUILDING_DEFS[b.kind];
-    if (def.powerDelta < 0) pwr += def.powerDelta;
+    const delta = b.powerDeltaOverride ?? def.powerDelta;
+    if (delta < 0) pwr += delta;
   }
   return pwr;
 }
@@ -339,6 +374,12 @@ export function applySaveData(state: GameState, raw: unknown): void {
       state.inventory[k] = Math.max(0, Number(data.inventory[k] ?? state.inventory[k]) || 0);
     }
   }
+  if (data.robotUpgrades && typeof data.robotUpgrades === 'object') {
+    const upgrades = data.robotUpgrades as Partial<RobotUpgrades>;
+    for (const key of ['miningSpeed', 'movementSpeed', 'carryCapacity', 'batteryEfficiency'] as const) {
+      state.robotUpgrades[key] = Math.min(3, Math.max(0, Number(upgrades[key] ?? 0) || 0));
+    }
+  }
   if (Array.isArray(data.completedMissions)) {
     const validIds = new Set(MISSION_DEFS.map((m) => m.id));
     state.completedMissions = Array.from(
@@ -366,7 +407,18 @@ export function applySaveData(state: GameState, raw: unknown): void {
       });
   }
   if (Array.isArray(data.colonizers) && data.colonizers.length > 0) {
-    state.colonizers = data.colonizers.slice(0, 32);
+    state.colonizers = data.colonizers.slice(0, 32).map((raw) => {
+      const c = raw as Colonizer & { jobPriorities?: Partial<JobPriorityMap> };
+      const fallback = createDefaultJobPriorities(c.job);
+      const normalized: JobPriorityMap = { Mine: 0, Farm: 0, Haul: 0, Build: 0, Craft: 0 };
+      for (const role of ['Mine', 'Farm', 'Haul', 'Build', 'Craft'] as CoreJobRole[]) {
+        const value = c.jobPriorities?.[role];
+        normalized[role] = value === 0 || value === 1 || value === 2 || value === 3 || value === 4
+          ? value
+          : fallback[role];
+      }
+      return { ...c, jobPriorities: normalized, priority: Number(c.priority ?? 3) || 3 };
+    });
   }
   recomputeShelterMerges(state);
 }
@@ -376,23 +428,52 @@ export function migrateSave(data: unknown): GameState {
   
   const d = data as Record<string, unknown>;
   
-  // Backfill priority for colonizers
+  // Backfill legacy single-job priority and the RimWorld-style priority matrix.
   if (Array.isArray(d.colonizers)) {
-    d.colonizers.forEach((c) => {
-      const colonizer = c as Record<string, unknown>;
-      if (colonizer && typeof colonizer.priority === 'undefined') {
-        colonizer.priority = 3;
+    d.colonizers.forEach((raw) => {
+      if (!raw || typeof raw !== 'object') return;
+      const colonizer = raw as Record<string, unknown>;
+      if (typeof colonizer.priority === 'undefined') colonizer.priority = 3;
+
+      const fallback = createDefaultJobPriorities(colonizer.job as ColonizerJob);
+      const existing = colonizer.jobPriorities && typeof colonizer.jobPriorities === 'object'
+        ? colonizer.jobPriorities as Record<string, unknown>
+        : {};
+      const normalized: Record<CoreJobRole, ColonizerPriority> = { ...fallback };
+      for (const role of ['Mine', 'Farm', 'Haul', 'Build', 'Craft'] as CoreJobRole[]) {
+        const value = existing[role];
+        normalized[role] = value === 1 || value === 2 || value === 3 || value === 4
+          ? value
+          : fallback[role];
       }
+      colonizer.jobPriorities = normalized;
     });
   }
 
   // Example migration: if version is missing or old, perform updates
   let version = Number(d.version ?? 1);
   
-  if (version < 2) {
-    // Perform migrations for v1 -> v2 here
-    // Example: d.someNewField = someDefaultValue;
-    version = 2;
+  if (version < 3) {
+    d.robotUpgrades = {
+      miningSpeed: 0,
+      movementSpeed: 0,
+      carryCapacity: 0,
+      batteryEfficiency: 0,
+    };
+    version = 3;
+  } else if (d.robotUpgrades && typeof d.robotUpgrades === 'object') {
+    const upgrades = d.robotUpgrades as Record<string, unknown>;
+    for (const key of ['miningSpeed', 'movementSpeed', 'carryCapacity', 'batteryEfficiency']) {
+      if (typeof upgrades[key] === 'undefined') upgrades[key] = 0;
+      upgrades[key] = Math.min(3, Math.max(0, Number(upgrades[key]) || 0));
+    }
+  } else {
+    d.robotUpgrades = {
+      miningSpeed: 0,
+      movementSpeed: 0,
+      carryCapacity: 0,
+      batteryEfficiency: 0,
+    };
   }
   
   d.version = version;
@@ -450,6 +531,9 @@ export interface Building {
   progress: number; // 0..1
   complete: boolean;
   buildTime?: number;
+  eraLevel?: number;
+  overbuiltLabel?: string;
+  powerDeltaOverride?: number;
 
   mergeGroupId?: string;
 }

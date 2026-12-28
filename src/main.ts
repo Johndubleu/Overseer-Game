@@ -6,6 +6,8 @@ import { TECH_TREE_NODES } from './data/defs';
 import { initScene, updateGhostPreview, updateVisuals, type SceneContext } from './render/scene';
 import { stepSimulation } from './sim/simulation';
 import { SFX } from './audio/sfx';
+import { MindConsoles } from './ui/MindConsoles';
+import { PriorityMatrix } from './ui/PriorityMatrix';
 import {
   applySaveData,
   canAffordCost,
@@ -29,7 +31,6 @@ import {
   type BuildingKind,
   BUILDING_DEFS,
   GRID_SIZE,
-  JOB_OPTIONS,
   MISSION_DEFS,
   QUANTUM_CUBE_GATE,
 } from './data/defs';
@@ -144,11 +145,16 @@ export function bootOverseer(): void {
   const keysHeld = new Set<string>();
 
   const el = (id: string) => document.getElementById(id);
+  const mindConsoles = el('mind-console-modal') ? new MindConsoles(el('mind-console-modal')!) : null;
+  const priorityMatrix = el('roster-list')
+    ? new PriorityMatrix(el('roster-list')!, state, () => { saveGameState(state); SFX.quick(); })
+    : null;
 
   function isModalOpen(): boolean {
     const startHidden = el('start-overlay')?.classList.contains('hidden') ?? true;
     const dashHidden = el('dashboard-modal')?.classList.contains('hidden') ?? true;
-    return !startHidden || !dashHidden;
+    const consoleHidden = el('mind-console-modal')?.classList.contains('hidden') ?? true;
+    return !startHidden || !dashHidden || !consoleHidden;
   }
 
   function syncBuildPaletteVisibility(): void {
@@ -369,17 +375,39 @@ export function bootOverseer(): void {
             }
           };
 
+          const eraDef = def.eraOverbuild;
+          const alreadyOverbuilt = (b.eraLevel ?? 1) > 1;
+          const eraUnlocked = eraDef ? state.unlockedTechs.includes(eraDef.requiredTechId) : false;
+          const overbuildAfforded = eraDef ? canAffordCost(state, eraDef.cost) : false;
+          const canOverbuild = Boolean(eraDef && !alreadyOverbuilt && eraUnlocked && b.complete && overbuildAfforded);
+          const overbuildStatus = alreadyOverbuilt
+            ? `${b.overbuiltLabel ?? eraDef?.label ?? def.label} installed`
+            : eraDef
+              ? `Era ${eraDef.era}: ${eraDef.label} - ${Object.entries(eraDef.cost).map(([k, v]) => `${v} ${k}`).join(', ')}`
+              : 'No Era upgrade';
+
           inspectCard.innerHTML = `<div class="text-xs space-y-1.5">
-            <div class="font-semibold text-cyan-300">${def.label}</div>
+            <div class="font-semibold text-cyan-300">${b.overbuiltLabel ?? def.label}</div>
             <div class="text-[11px] text-slate-400">Pos: (${b.gx}, ${b.gz}) • ${b.complete ? 'Ready' : `${Math.round(b.progress * 100)}%`}</div>
             <div class="text-[11px] text-slate-400">Merge: ${grp ? `${grp.tier.toUpperCase()} (${grp.capacity} pop)` : 'Standalone'}</div>
-            <div class="text-[11px] text-slate-400">Pwr: ${def.powerDelta}W</div>
-            <div class="flex gap-2 pt-1">
+            <div class="text-[11px] text-slate-400">Pwr: ${b.powerDeltaOverride ?? def.powerDelta}W</div>
+            <div class="text-[10px] text-slate-400">${overbuildStatus}</div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${eraDef && !alreadyOverbuilt ? `<button id="btn-overbuild" class="px-2 py-0.5 bg-cyan-800/70 hover:bg-cyan-700 rounded disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500" ${canOverbuild ? '' : 'disabled'}>Overbuild</button>` : ''}
               <button id="btn-rotate" class="px-2 py-0.5 bg-slate-700 hover:bg-slate-600 rounded">Rotate</button>
               <button id="btn-demolish" class="px-2 py-0.5 bg-red-900/60 hover:bg-red-800 rounded">Demolish</button>
             </div>
           </div>`;
-          
+
+          el('btn-overbuild')?.addEventListener('click', () => {
+            if (!eraDef || alreadyOverbuilt || !eraUnlocked || !spendCost(state, eraDef.cost)) return;
+            b.eraLevel = eraDef.era;
+            b.overbuiltLabel = eraDef.label;
+            b.powerDeltaOverride = eraDef.powerDelta;
+            saveGameState(state);
+            SFX.place();
+            renderHud();
+          });
           el('btn-rotate')?.addEventListener('click', rotate);
           el('btn-demolish')?.addEventListener('click', demolish);
         }
@@ -558,6 +586,14 @@ export function bootOverseer(): void {
       }
       renderBuildPalette();
       renderHud();
+    } else if (code === 'KeyC' && state.zone === 'mind') {
+      document.exitPointerLock?.();
+      mindConsoles?.open(state, () => mindConsoles.close(), () => {
+        saveGameState(state);
+        renderHud();
+        SFX.ding();
+      });
+      SFX.quick();
     } else if (code === 'KeyM') {
       document.exitPointerLock?.();
       state.zone = state.zone === 'mind' ? 'frontier' : 'mind';
