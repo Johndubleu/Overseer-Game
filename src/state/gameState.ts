@@ -413,7 +413,7 @@ export function applySaveData(state: GameState, raw: unknown): void {
       const normalized: JobPriorityMap = { Mine: 0, Farm: 0, Haul: 0, Build: 0, Craft: 0 };
       for (const role of ['Mine', 'Farm', 'Haul', 'Build', 'Craft'] as CoreJobRole[]) {
         const value = c.jobPriorities?.[role];
-        normalized[role] = value === 0 || value === 1 || value === 2 || value === 3 || value === 4
+        normalized[role] = value === 0 || value === 0 || value === 1 || value === 2 || value === 3 || value === 4
           ? value
           : fallback[role];
       }
@@ -442,7 +442,7 @@ export function migrateSave(data: unknown): GameState {
       const normalized: Record<CoreJobRole, ColonizerPriority> = { ...fallback };
       for (const role of ['Mine', 'Farm', 'Haul', 'Build', 'Craft'] as CoreJobRole[]) {
         const value = existing[role];
-        normalized[role] = value === 1 || value === 2 || value === 3 || value === 4
+        normalized[role] = value === 0 || value === 1 || value === 2 || value === 3 || value === 4
           ? value
           : fallback[role];
       }

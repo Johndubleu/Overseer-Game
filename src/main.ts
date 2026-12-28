@@ -256,38 +256,7 @@ export function bootOverseer(): void {
       }
     }
 
-    const roster = el('roster-list');
-    if (roster) {
-      const activeEl = document.activeElement as HTMLElement | null;
-      const isEditingRoster = !!(activeEl && roster.contains(activeEl) && activeEl.tagName === 'SELECT');
-
-      if (!isEditingRoster) {
-        roster.innerHTML = '';
-        state.colonizers.forEach((c) => {
-          const select = document.createElement('select');
-          select.className = 'job-select bg-slate-800 text-cyan-300 rounded px-1';
-          select.dataset.id = c.id;
-          JOB_OPTIONS.forEach((job) => {
-            const opt = document.createElement('option');
-            opt.value = job;
-            opt.textContent = job;
-            opt.selected = c.job === job;
-            select.appendChild(opt);
-          });
-          
-          select.addEventListener('change', (e) => {
-            const target = e.target as HTMLSelectElement;
-            (window as unknown as Record<string, Function>).__overseerAssignJob(target.dataset.id!, target.value);
-          });
-          
-          const wrapper = document.createElement('div');
-          wrapper.className = 'flex items-center justify-between text-xs py-1 border-b border-slate-800';
-          wrapper.innerHTML = `<span><b>${c.name}</b></span>`;
-          wrapper.appendChild(select);
-          roster.appendChild(wrapper);
-        });
-      }
-    }
+    priorityMatrix?.sync();
 
     // Tech Tree Tab
     if (techTree) {
@@ -742,6 +711,7 @@ export function bootOverseer(): void {
         name: 'Newcomer',
         job: 'hauler',
         priority: 3,
+        jobPriorities: { Mine: 0, Farm: 0, Haul: 3, Build: 0, Craft: 0 },
         x: 0,
         z: 0,
         carry: null,
