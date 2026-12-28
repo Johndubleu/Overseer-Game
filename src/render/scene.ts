@@ -98,9 +98,13 @@ export function initScene(container: HTMLElement): SceneContext {
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   container.innerHTML = '';
   container.appendChild(renderer.domElement);
+  
+  // Make renderer element unfocusable to prevent some focus glitches
+  renderer.domElement.tabIndex = -1;
+  renderer.domElement.style.outline = 'none';
 
   const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.5); // Softer ambient
   scene.add(ambientLight);
@@ -384,45 +388,45 @@ function createBuildingMesh(b: Building, woodTex: THREE.CanvasTexture): THREE.Gr
   
   // Base geometry
   const main = new THREE.Mesh(
-    new THREE.BoxGeometry(2.8, 2.1, 2.8),
+    new THREE.BoxGeometry(2.8, 4.2, 2.8), // Doubled height
     new THREE.MeshStandardMaterial({
       map: b.kind === 'shelter' || b.kind === 'forester_lodge' ? woodTex : undefined,
       color: b.kind === 'smelter' ? 0x57534e : b.kind === 'bakery' ? 0xd97706 : 0xe2e8f0,
       roughness: 0.75,
     })
   );
-  main.position.y = 1.05;
+  main.position.y = 2.1; // Adjusted
   body.add(main);
   
   // Trim bands
   const trim = new THREE.Mesh(
-    new THREE.BoxGeometry(3.0, 0.2, 3.0),
+    new THREE.BoxGeometry(3.2, 0.4, 3.2), // Scaled
     new THREE.MeshStandardMaterial({ color: 0x334155 })
   );
-  trim.position.y = 2.0;
+  trim.position.y = 4.0; // Adjusted
   body.add(trim);
 
   // Warm windows (emissive)
   if (b.kind === 'shelter' || b.kind === 'bakery') {
     const win = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.6, 0.6),
+      new THREE.PlaneGeometry(1.2, 1.2), // Scaled
       new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.6 })
     );
-    win.position.set(0, 1.2, 1.41);
+    win.position.set(0, 2.4, 1.41); // Adjusted
     body.add(win);
   }
 
   // Distincive Silhouettes
   if (b.kind === 'shelter') {
-    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0, 2.3, 1.5, 4), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
-    roof.position.y = 2.65;
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0, 3.0, 2.0, 4), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
+    roof.position.y = 5.2; // Adjusted
     roof.rotation.y = Math.PI / 4;
     body.add(roof);
-    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.0, 0.4), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
-    chimney.position.set(0.8, 2.8, 0);
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+    chimney.position.set(0.8, 5.0, 0); // Adjusted
     body.add(chimney);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.1), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-    door.position.set(0, 0.6, 1.4);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.0, 0.1), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    door.position.set(0, 1.0, 1.4); // Adjusted
     body.add(door);
   } else if (b.kind === 'forester_lodge') {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 3.2), new THREE.MeshStandardMaterial({ color: 0x3f2e1e }));
@@ -636,8 +640,9 @@ export function updateVisuals(ctx: SceneContext, state: GameState, dt: number): 
       ctx.frontierGroup.add(mesh);
     }
     mesh.position.set(b.x, 0, b.z);
-    const scaleY = b.complete ? 1 : 0.35 + 0.65 * b.progress;
-    mesh.scale.set(1.0, 1.45 * scaleY, 1.0);
+    const baseHeight = b.kind === 'quantum_cube' ? 1.0 : 2.2;
+    const scaleY = b.complete ? baseHeight : (0.35 + 0.65 * b.progress) * baseHeight;
+    mesh.scale.set(1.0, scaleY, 1.0);
   }
 
   // Sync Duplex & Manor merge banners
@@ -653,7 +658,7 @@ export function updateVisuals(ctx: SceneContext, state: GameState, dt: number): 
         emissiveIntensity: 0.7,
       })
     );
-    badge.position.set(avgX, grp.tier === 'manor' ? 4.4 : 3.7, avgZ);
+    badge.position.set(avgX, 6.5, avgZ);
     ctx.mergeOverlayGroup.add(badge);
   }
 

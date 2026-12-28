@@ -68,11 +68,20 @@ Do not break these invariants without explicitly updating this file:
 - **Buildings:** Added emissive windows and structural trim.
 
 ## 5. Playtest Fixes (Task C - Dec 27, 2026)
+- **Colonizer Job Fix:** Replaced inline `onchange` listeners with delegated event handling in the HUD to prevent UI clobbering and ensure consistent state updates.
+- **Building Height:** Increased vertical scale multiplier to 1.75 to improve building presence while preserving structural detailing.
+
+- **Dropdown Persistence:** Fixed colony management dropdowns by detaching inline reconstruction during re-render, ensuring selection focus is preserved.
+- **Building Proportions:** Standardized building vertical scale to 1.75x across creation and simulation updates.
+
 - **Building Height Tuning:** Reduced vertical scale from 2.2 to 1.45.
 - **Quantum Cube Entry:** Restricted entry to proximity (<= 8m) of a completed Quantum Cube building.
 - **Research Tree:** Hidden "Requires Mission X" labels for unlocked tech; nodes now correctly highlight green when requirements met.
 
 ## 6. Active Defects
+- **Building Height Tuning:** Increased `baseHeight` from 1.75 to 2.2 for standard buildings.
+- **Eye Level:** Lowered `EYE_HEIGHT` from 2.0 to 1.7.
+
 - None.
 
 ---

@@ -25,50 +25,11 @@ export type ColonizerJob =
   | 'builder'
   | 'qc_worker';
 
-export interface CarryItem {
-  kind: ResourceKey;
-  amount: number;
-}
-
-export interface ResourceNode {
-  id: string;
-  kind: 'tree' | 'stone' | 'iron';
-  x: number;
-  z: number;
-  remaining: number;
-  maxRemaining: number;
-  depletedAt: number | null; // sim clock seconds
-  regrowProgress: number; // 0..1
-}
-
-export interface Building {
-  id: string;
-  kind: BuildingKind;
-  x: number;
-  z: number;
-  gx: number;
-  gz: number;
-  rotationY: number;
-  progress: number; // 0..1
-  complete: boolean;
-  buildTime?: number;
-
-  mergeGroupId?: string;
-}
-
-export interface MergedShelterGroup {
-  id: string;
-  tier: 'duplex' | 'manor';
-  cells: Array<{ gx: number; gz: number }>;
-  buildingIds: string[];
-  capacity: number;
-  upkeepDiscount: number; // e.g. 0.25 for 25% lower upkeep
-}
-
 export interface Colonizer {
   id: string;
   name: string;
   job: ColonizerJob;
+  priority: number;
   x: number;
   z: number;
   carry: CarryItem | null;
@@ -172,10 +133,10 @@ export function createInitialState(mode: GameMode = 'survival'): GameState {
     buildings: [],
     mergedGroups: [],
     colonizers: [
-      { id: 'c1', name: 'Vesper', job: 'woodcutter', x: 6, z: 4, carry: null, actionTimer: 0, status: 'Idle' },
-      { id: 'c2', name: 'Kael', job: 'miner', x: -8, z: 6, carry: null, actionTimer: 0, status: 'Idle' },
-      { id: 'c3', name: 'Orin', job: 'hauler', x: 2, z: -6, carry: null, actionTimer: 0, status: 'Idle' },
-      { id: 'c4', name: 'Lyra', job: 'farmer', x: 10, z: -4, carry: null, actionTimer: 0, status: 'Idle' },
+      { id: 'c1', name: 'Vesper', job: 'woodcutter', priority: 3, x: 6, z: 4, carry: null, actionTimer: 0, status: 'Idle' },
+      { id: 'c2', name: 'Kael', job: 'miner', priority: 3, x: -8, z: 6, carry: null, actionTimer: 0, status: 'Idle' },
+      { id: 'c3', name: 'Orin', job: 'hauler', priority: 3, x: 2, z: -6, carry: null, actionTimer: 0, status: 'Idle' },
+      { id: 'c4', name: 'Lyra', job: 'farmer', priority: 3, x: 10, z: -4, carry: null, actionTimer: 0, status: 'Idle' },
     ],
     camera: { x: 0, y: 5, z: 24, yaw: 0, pitch: -0.12, topDown: false },
   };
@@ -407,6 +368,22 @@ export function applySaveData(state: GameState, raw: unknown): void {
   recomputeShelterMerges(state);
 }
 
+export function migrateSave(data: any): GameState {
+  if (typeof data !== 'object' || data === null) return data;
+  
+  // Example migration: if version is missing or old, perform updates
+  let version = Number(data.version ?? 1);
+  
+  if (version < 2) {
+    // Perform migrations for v1 -> v2 here
+    // Example: data.someNewField = someDefaultValue;
+    version = 2;
+  }
+  
+  data.version = version;
+  return data as GameState;
+}
+
 export function saveGameState(state: GameState): void {
   try {
     const payload = { ...state, version: SAVE_VERSION };
@@ -420,9 +397,53 @@ export function loadGameState(mode: GameMode = 'survival'): GameState {
   const state = createInitialState(mode);
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) applySaveData(state, JSON.parse(raw));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const migrated = migrateSave(parsed);
+      applySaveData(state, migrated);
+    }
   } catch {
     // fall back to fresh state
   }
   return state;
+}
+
+export interface CarryItem {
+  kind: ResourceKey;
+  amount: number;
+}
+
+export interface ResourceNode {
+  id: string;
+  kind: 'tree' | 'stone' | 'iron';
+  x: number;
+  z: number;
+  remaining: number;
+  maxRemaining: number;
+  depletedAt: number | null; // sim clock seconds
+  regrowProgress: number; // 0..1
+}
+
+export interface Building {
+  id: string;
+  kind: BuildingKind;
+  x: number;
+  z: number;
+  gx: number;
+  gz: number;
+  rotationY: number;
+  progress: number; // 0..1
+  complete: boolean;
+  buildTime?: number;
+
+  mergeGroupId?: string;
+}
+
+export interface MergedShelterGroup {
+  id: string;
+  tier: 'duplex' | 'manor';
+  cells: Array<{ gx: number; gz: number }>;
+  buildingIds: string[];
+  capacity: number;
+  upkeepDiscount: number; // e.g. 0.25 for 25% lower upkeep
 }

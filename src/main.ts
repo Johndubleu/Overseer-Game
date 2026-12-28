@@ -31,7 +31,7 @@ import {
   type GameState,
 } from './state/gameState';
 
-const EYE_HEIGHT = 2.0;
+const EYE_HEIGHT = 1.7;
 const GRAVITY = 28;
 const JUMP_SPEED = 9.5;
 
@@ -249,24 +249,35 @@ export function bootOverseer(): void {
 
     const roster = el('roster-list');
     if (roster) {
-      roster.innerHTML = '';
-      state.colonizers.forEach((c) => {
-        const div = document.createElement('div');
-        div.className = 'flex items-center justify-between text-xs py-1 border-b border-slate-800';
-        div.innerHTML = `
-          <span><b>${c.name}</b></span>
-          <select class="job-select bg-slate-800 text-cyan-300 rounded px-1" data-id="${c.id}">
-            ${JOB_OPTIONS.map((job) => `<option value="${job}" ${c.job === job ? 'selected' : ''}>${job}</option>`).join('')}
-          </select>
-        `;
-        roster.appendChild(div);
-      });
-      roster.querySelectorAll('.job-select').forEach((el) => {
-        el.addEventListener('change', (e) => {
-          const select = e.target as HTMLSelectElement;
-          (window as unknown as Record<string, Function>).__overseerAssignJob(select.dataset.id!, select.value);
+      const activeEl = document.activeElement as HTMLElement | null;
+      const isEditingRoster = !!(activeEl && roster.contains(activeEl) && activeEl.tagName === 'SELECT');
+
+      if (!isEditingRoster) {
+        roster.innerHTML = '';
+        state.colonizers.forEach((c) => {
+          const select = document.createElement('select');
+          select.className = 'job-select bg-slate-800 text-cyan-300 rounded px-1';
+          select.dataset.id = c.id;
+          JOB_OPTIONS.forEach((job) => {
+            const opt = document.createElement('option');
+            opt.value = job;
+            opt.textContent = job;
+            opt.selected = c.job === job;
+            select.appendChild(opt);
+          });
+          
+          select.addEventListener('change', (e) => {
+            const target = e.target as HTMLSelectElement;
+            (window as unknown as Record<string, Function>).__overseerAssignJob(target.dataset.id!, target.value);
+          });
+          
+          const wrapper = document.createElement('div');
+          wrapper.className = 'flex items-center justify-between text-xs py-1 border-b border-slate-800';
+          wrapper.innerHTML = `<span><b>${c.name}</b></span>`;
+          wrapper.appendChild(select);
+          roster.appendChild(wrapper);
         });
-      });
+      }
     }
 
     // Tech Tree Tab
@@ -700,6 +711,7 @@ export function bootOverseer(): void {
         id: `c${Date.now()}`,
         name: 'Newcomer',
         job: 'hauler',
+        priority: 3,
         x: 0,
         z: 0,
         carry: null,
