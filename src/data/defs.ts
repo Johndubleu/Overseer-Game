@@ -62,6 +62,10 @@ export interface TechNodeDef {
   description: string;
   missionId: number;
   prereqs: string[];
+  era: number;
+  col: number;
+  row: number;
+
 }
 
 export const GRID_SIZE = 4;
@@ -275,19 +279,19 @@ export const MISSION_DEFS: MissionDef[] = [
 
 
 export const TECH_TREE_NODES: TechNodeDef[] = [
-  { id: 'tech_a1', title: 'Radio & First Cartography', arc: 'A', description: 'Establish baseline colony telemetry and basic harvesting.', missionId: 1, prereqs: [] },
-  { id: 'tech_a2', title: 'Storage Hub Logistics', arc: 'A', description: 'Enable multi-crate resource storage and hauler dispatch.', missionId: 2, prereqs: ['tech_a1'] },
-  { id: 'tech_a3', title: 'Forester Canopy Loop', arc: 'A', description: 'Unlock sustainable tree regrow and forester lodge ops.', missionId: 3, prereqs: ['tech_a1'] },
-  { id: 'tech_b1', title: 'Duplex Architecture', arc: 'B', description: 'Enable side-by-side shelter merging into 5-pop Duplexes.', missionId: 4, prereqs: ['tech_a2'] },
-  { id: 'tech_b2', title: 'Manor Estate Planning', arc: 'B', description: 'Enable 2×2 shelter merging into 12-pop Colony Manors.', missionId: 5, prereqs: ['tech_b1'] },
-  { id: 'tech_b3', title: 'Civic Promenade', arc: 'B', description: 'Unlock paved Sidewalks and Colony Lantern infrastructure.', missionId: 6, prereqs: ['tech_b1'] },
-  { id: 'tech_c1', title: 'Grain-to-Hearth Chain', arc: 'C', description: 'Unlock Farm Plot, Water Well, Mill, and Bakery production.', missionId: 7, prereqs: ['tech_a2'] },
-  { id: 'tech_c2', title: 'Solar Array Grid', arc: 'C', description: 'Harness daytime photovoltaic solar power generation.', missionId: 8, prereqs: ['tech_b2', 'tech_c1'] },
-  { id: 'tech_c3', title: 'Metallurgical Smelting', arc: 'C', description: 'Smelt raw iron and wood into high-strength Steel Alloys.', missionId: 9, prereqs: ['tech_c1'] },
-  { id: 'tech_c4', title: 'Steel Frame Foundry', arc: 'C', description: 'Produce Structural Frames for Quantum Cube stabilization.', missionId: 10, prereqs: ['tech_c2', 'tech_c3'] },
-  { id: 'tech_d1', title: 'Quantum Cube Stabilization', arc: 'D', description: 'Stabilize the 9×9×6 Quantum Cube sub-space workshop.', missionId: 11, prereqs: ['tech_c4'] },
-  { id: 'tech_d2', title: 'Sub-Space QC Automation', arc: 'D', description: 'Automate high-yield Quantum Cube recipe crafting.', missionId: 12, prereqs: ['tech_d1'] },
-  { id: 'tech_d3', title: 'Twin-Alloy Logistics', arc: 'D', description: 'Optimize dual steel-plank supply lines under active upkeep.', missionId: 13, prereqs: ['tech_d1'] },
-  { id: 'tech_d4', title: 'Mind Sanctuary Resonance', arc: 'D', description: 'Align all 3 alcoves in Robot’s Mind chamber.', missionId: 14, prereqs: ['tech_d1'] },
-  { id: 'tech_d5', title: 'Self-Sustaining Colony Charter', arc: 'D', description: 'Achieve fully autonomous long-term colony status.', missionId: 15, prereqs: ['tech_d2', 'tech_d3', 'tech_d4'] },
+  { id: 'tech_a1', title: 'Radio & First Cartography', arc: 'A', description: 'Establish baseline colony telemetry and basic harvesting.', missionId: 1, prereqs: [], era: 1, col: 0, row: 1 },
+  { id: 'tech_a2', title: 'Storage Hub Logistics', arc: 'A', description: 'Enable multi-crate resource storage and hauler dispatch.', missionId: 2, prereqs: ['tech_a1'], era: 1, col: 1, row: 0 },
+  { id: 'tech_a3', title: 'Forester Canopy Loop', arc: 'A', description: 'Unlock sustainable tree regrow and forester lodge ops.', missionId: 3, prereqs: ['tech_a1'], era: 1, col: 1, row: 2 },
+  { id: 'tech_b1', title: 'Duplex Architecture', arc: 'B', description: 'Enable side-by-side shelter merging into 5-pop Duplexes.', missionId: 4, prereqs: ['tech_a2'], era: 2, col: 2, row: 0 },
+  { id: 'tech_b2', title: 'Manor Estate Planning', arc: 'B', description: 'Enable 2×2 shelter merging into 12-pop Colony Manors.', missionId: 5, prereqs: ['tech_b1'], era: 2, col: 3, row: 0 },
+  { id: 'tech_b3', title: 'Civic Promenade', arc: 'B', description: 'Unlock paved Sidewalks and Colony Lantern infrastructure.', missionId: 6, prereqs: ['tech_b1'], era: 2, col: 3, row: 1 },
+  { id: 'tech_c1', title: 'Grain-to-Hearth Chain', arc: 'C', description: 'Unlock Farm Plot, Water Well, Mill, and Bakery production.', missionId: 7, prereqs: ['tech_a2'], era: 2, col: 2, row: 2 },
+  { id: 'tech_c2', title: 'Solar Array Grid', arc: 'C', description: 'Harness daytime photovoltaic solar power generation.', missionId: 8, prereqs: ['tech_b2', 'tech_c1'], era: 3, col: 4, row: 1 },
+  { id: 'tech_c3', title: 'Metallurgical Smelting', arc: 'C', description: 'Smelt raw iron and wood into high-strength Steel Alloys.', missionId: 9, prereqs: ['tech_c1'], era: 3, col: 3, row: 2 },
+  { id: 'tech_c4', title: 'Steel Frame Foundry', arc: 'C', description: 'Produce Structural Frames for Quantum Cube stabilization.', missionId: 10, prereqs: ['tech_c2', 'tech_c3'], era: 3, col: 5, row: 1 },
+  { id: 'tech_d1', title: 'Quantum Cube Stabilization', arc: 'D', description: 'Stabilize the 9×9×6 Quantum Cube sub-space workshop.', missionId: 11, prereqs: ['tech_c4'], era: 4, col: 6, row: 1 },
+  { id: 'tech_d2', title: 'Sub-Space QC Automation', arc: 'D', description: 'Automate high-yield Quantum Cube recipe crafting.', missionId: 12, prereqs: ['tech_d1'], era: 4, col: 7, row: 0 },
+  { id: 'tech_d3', title: 'Twin-Alloy Logistics', arc: 'D', description: 'Optimize dual steel-plank supply lines under active upkeep.', missionId: 13, prereqs: ['tech_d1'], era: 4, col: 7, row: 1 },
+  { id: 'tech_d4', title: 'Mind Sanctuary Resonance', arc: 'D', description: 'Align all 3 alcoves in Robot’s Mind chamber.', missionId: 14, prereqs: ['tech_d1'], era: 4, col: 7, row: 2 },
+  { id: 'tech_d5', title: 'Self-Sustaining Colony Charter', arc: 'D', description: 'Achieve fully autonomous long-term colony status.', missionId: 15, prereqs: ['tech_d2', 'tech_d3', 'tech_d4'], era: 4, col: 8, row: 1 },
 ];

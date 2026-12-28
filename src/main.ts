@@ -1,12 +1,12 @@
 import './style.css';
 
 import * as THREE from 'three';
+import { TechTreeUI } from './ui/TechTree';
 import {
   BUILDING_DEFS,
   GRID_SIZE,
   MISSION_DEFS,
   QUANTUM_CUBE_GATE,
-  TECH_TREE_NODES,
   JOB_OPTIONS,
   type BuildingKind,
   type ResourceKey,
@@ -283,27 +283,10 @@ export function bootOverseer(): void {
     }
 
     // Tech Tree Tab
-    const techList = el('tech-tree-list');
-    if (techList) {
-      const unlocked = new Set(state.unlockedTechs);
-      techList.innerHTML = TECH_TREE_NODES.map((t) => {
-        const isUnlocked = unlocked.has(t.id);
-        const canUnlock = t.prereqs.every((p) => unlocked.has(p));
-        const missionDone = state.completedMissions.includes(t.missionId);
-        const canActuallyUnlock = canUnlock && missionDone;
-        
-        return `<div class="text-xs py-1.5 border-b border-slate-800">
-          <div class="flex items-center justify-between">
-            <b class="${isUnlocked ? 'text-emerald-300' : canActuallyUnlock ? 'text-cyan-300' : 'text-slate-500'}">
-              ${isUnlocked ? '✓' : '○'} ${t.title}
-            </b>
-            ${canActuallyUnlock && !isUnlocked ? `<button class="text-[10px] px-1.5 py-0.5 bg-cyan-700 rounded" onclick="__overseerUnlockTech('${t.id}')">Unlock</button>` : ''}
-          </div>
-          <div class="text-[11px] text-slate-400">${t.description}</div>
-          ${!isUnlocked && !missionDone ? `<div class="text-[10px] text-red-400 mt-1">Requires Mission ${t.missionId}</div>` : ''}
-        </div>`;
-      }).join('');
+    if (techTree) {
+      techTree.render(state.unlockedTechs, state.completedMissions);
     }
+
 
     // Overview tab stats
     const overviewStats = el('overview-stats');
@@ -770,6 +753,12 @@ export function bootOverseer(): void {
       el(`tab-${t}`)?.classList.add('text-cyan-300', 'border-b-2', 'border-cyan-500');
     });
   });
+  // Initialize Tech Tree
+  const techTreeContainer = el('content-tech');
+  const techTree = techTreeContainer ? new TechTreeUI(techTreeContainer, (id) => {
+      (window as unknown as Record<string, Function>).__overseerUnlockTech(id);
+  }) : null;
+
 
   window.addEventListener('resize', () => {
     const w = Math.max(1, viewport.clientWidth);
