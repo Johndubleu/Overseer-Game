@@ -106,11 +106,34 @@ function getRobotMultiplier(state: GameState, key: 'miningSpeed' | 'movementSpee
   return def?.tiers[level - 1]?.multiplier ?? 1;
 }
 
+export function selectHighestPriorityRole(
+  colonist: Colonizer,
+  available: Record<'Mine' | 'Farm' | 'Haul' | 'Build' | 'Craft', boolean>
+): 'Mine' | 'Farm' | 'Haul' | 'Build' | 'Craft' | null {
+  const priorities = colonist.jobPriorities;
+  for (const priority of [1, 2, 3, 4] as const) {
+    for (const role of ['Mine', 'Farm', 'Haul', 'Build', 'Craft'] as const) {
+      if (priorities?.[role] === priority && available[role]) return role;
+    }
+  }
+  return null;
+}
+
 function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {
   const speed = 6.2 * getRobotMultiplier(state, 'movementSpeed');
 
   const pending = state.buildings.find((b) => !b.complete);
-  if (c.job === 'builder' && pending) {
+  const mineNode = findNearestNode(state, 'tree', c.x, c.z)
+    ?? findNearestNode(state, 'stone', c.x, c.z)
+    ?? findNearestNode(state, 'iron', c.x, c.z);
+  const role = selectHighestPriorityRole(c, {
+    Mine: Boolean(mineNode),
+    Farm: true,
+    Haul: false,
+    Build: Boolean(pending) && c.job === 'builder',
+    Craft: c.job === 'smelter' || c.job === 'miller' || c.job === 'baker',
+  });
+  if (role === 'Build' && pending) {
     if (moveToward(c, pending.x, pending.z, speed, dt)) {
       // Build progression: dt / total build time
       const buildTime = pending.buildTime ?? 10;
@@ -137,7 +160,7 @@ function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {
   }
 
   c.actionTimer += dt;
-  if (c.job === 'woodcutter' || c.job === 'miner') {
+  if (role === 'Mine') {
     const kind = c.job === 'woodcutter' ? 'tree' : 'stone';
     const node = findNearestNode(state, kind, c.x, c.z) ?? findNearestNode(state, 'iron', c.x, c.z);
     if (!node) {
@@ -161,7 +184,7 @@ function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {
     return;
   }
 
-  if (c.job === 'smelter') {
+  if (role === 'Craft' && c.job === 'smelter') {
     const alloy = RECIPES.steel_alloy;
     if (c.actionTimer >= alloy.durationSec) {
       c.actionTimer = 0;
@@ -183,7 +206,7 @@ function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {
     return;
   }
 
-  if (c.job === 'farmer') {
+  if (role === 'Farm' && c.job === 'farmer') {
     if (c.actionTimer >= 4) {
       c.actionTimer = 0;
       state.inventory.grain += 2;
@@ -193,7 +216,7 @@ function runColonizerAI(state: GameState, c: Colonizer, dt: number): void {
     return;
   }
 
-  if (c.job === 'miller' || c.job === 'baker') {
+  if (role === 'Craft' && (c.job === 'miller' || c.job === 'baker')) {
     if (c.actionTimer >= 5) {
       c.actionTimer = 0;
       if (c.job === 'miller' && state.inventory.grain >= 2) {

@@ -1,4 +1,4 @@
-import type { Colonizer, ColonizerPriority, CoreJobRole, JobPriorityMap } from '../state/gameState';
+import type { Colonizer, ColonizerPriority, CoreJobRole } from '../state/gameState';
 
 export class PriorityMatrix {
   private readonly root: HTMLElement;
