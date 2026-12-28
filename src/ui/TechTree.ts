@@ -11,13 +11,30 @@ export class TechTreeUI {
     this.onUnlock = onUnlock;
   }
 
+  private lastRenderKey = "";
+  
   render(unlockedTechIds: string[], completedMissions: number[]) {
+    // Sort and stringify dependencies to check for state changes
+    const renderKey = `${[...unlockedTechIds].sort().join(',')}|${[...completedMissions].sort().join(',')}`;
+    if (this.lastRenderKey === renderKey) return;
+    this.lastRenderKey = renderKey;
+    
     this.container.innerHTML = "";
     this.container.classList.add("p-8", "relative", "overflow-x-auto", "w-full", "h-full");
 
+    const maxCol = Math.max(...this.nodes.map(n => n.col), 0);
+    const maxRow = Math.max(...this.nodes.map(n => n.row), 0);
+
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.classList.add("absolute", "top-0", "left-0", "w-full", "h-full", "pointer-events-none");
+    svg.classList.add("absolute", "top-0", "left-0", "pointer-events-none");
+    const svgWidth = (maxCol + 1) * 240 + 100;
+    const svgHeight = (maxRow + 1) * 120 + 100;
+    svg.style.width = `${svgWidth}px`;
+    svg.style.height = `${svgHeight}px`;
     this.container.appendChild(svg);
+
+    this.container.style.minWidth = `${svgWidth}px`;
+    this.container.style.minHeight = `${svgHeight}px`;
 
     this.nodes.forEach(node => {
       const isUnlocked = unlockedTechIds.includes(node.id);
@@ -39,7 +56,10 @@ export class TechTreeUI {
     card.style.left = `${node.col * 240 + 50}px`;
     card.style.top = `${node.row * 120 + 50}px`;
     
-    card.innerHTML = `<h3 class="font-bold text-sm">${node.title}</h3><p class="text-[10px] mt-1">${status.toUpperCase()}</p>`;
+    card.innerHTML = `<h3 class="font-bold text-sm">${node.title}</h3>
+                      <p class="text-[10px] mt-1">${node.description ?? ''}</p>
+                      <p class="text-[9px] mt-1 italic text-slate-400">Req: M${node.missionId}</p>
+                      <p class="text-[10px] mt-1 font-semibold">${status.toUpperCase()}</p>`;
     
     if (status === "available") {
       card.onclick = () => {

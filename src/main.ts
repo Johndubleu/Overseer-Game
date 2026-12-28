@@ -2,15 +2,7 @@ import './style.css';
 
 import * as THREE from 'three';
 import { TechTreeUI } from './ui/TechTree';
-import {
-  BUILDING_DEFS,
-  GRID_SIZE,
-  MISSION_DEFS,
-  QUANTUM_CUBE_GATE,
-  JOB_OPTIONS,
-  type BuildingKind,
-  type ResourceKey,
-} from './data/defs';
+import { TECH_TREE_NODES } from './data/defs';
 import { initScene, updateGhostPreview, updateVisuals, type SceneContext } from './render/scene';
 import { stepSimulation } from './sim/simulation';
 import { SFX } from './audio/sfx';
@@ -32,6 +24,15 @@ import {
   type ColonizerJob,
   type GameState,
 } from './state/gameState';
+import {
+  type ResourceKey,
+  type BuildingKind,
+  BUILDING_DEFS,
+  GRID_SIZE,
+  JOB_OPTIONS,
+  MISSION_DEFS,
+  QUANTUM_CUBE_GATE,
+} from './data/defs';
 
 const EYE_HEIGHT = 1.7;
 const GRAVITY = 28;
@@ -679,7 +680,15 @@ export function bootOverseer(): void {
   };
 
   (window as unknown as Record<string, unknown>).__overseerUnlockTech = (id: string) => {
-    if (!state.unlockedTechs.includes(id)) {
+    const node = TECH_TREE_NODES.find(n => n.id === id);
+    if (!node) return;
+    
+    // Verify prerequisite tech and mission completion
+    const hasPrereqs = node.prereqs.every(p => state.unlockedTechs.includes(p));
+    const hasMission = state.completedMissions.includes(node.missionId);
+    const alreadyUnlocked = state.unlockedTechs.includes(id);
+    
+    if (hasPrereqs && hasMission && !alreadyUnlocked) {
       state.unlockedTechs.push(id);
       saveGameState(state);
       renderHud();
