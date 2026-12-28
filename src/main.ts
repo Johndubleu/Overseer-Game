@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { TechTreeUI } from './ui/TechTree';
 import { TECH_TREE_NODES } from './data/defs';
 import { initScene, updateGhostPreview, updateVisuals, type SceneContext } from './render/scene';
+import { DiagnosticOverlays } from './render/overlays';
 import { stepSimulation } from './sim/simulation';
 import { SFX } from './audio/sfx';
 import { MindConsoles } from './ui/MindConsoles';
@@ -149,6 +150,10 @@ export function bootOverseer(): void {
   const priorityMatrix = el('roster-list')
     ? new PriorityMatrix(el('roster-list')!, state, () => { saveGameState(state); SFX.quick(); })
     : null;
+  const diagnosticOverlays = new DiagnosticOverlays(ctx, el('overlay-dock'), () => {
+    SFX.quick();
+    renderHud();
+  });
 
   function isModalOpen(): boolean {
     const startHidden = el('start-overlay')?.classList.contains('hidden') ?? true;
@@ -257,6 +262,7 @@ export function bootOverseer(): void {
     }
 
     priorityMatrix?.sync();
+    diagnosticOverlays.syncHud(state);
 
     // Tech Tree Tab
     if (techTree) {
@@ -595,6 +601,16 @@ export function bootOverseer(): void {
       SFX.shuttle();
       renderBuildPalette();
       renderHud();
+    } else if (code === 'KeyO' && !isModalOpen() && state.zone === 'frontier') {
+      diagnosticOverlays.cycleMode();
+    } else if (code === 'Digit0' && !isModalOpen() && state.zone === 'frontier') {
+      diagnosticOverlays.setMode('none');
+    } else if (code === 'Digit3' && !isModalOpen() && state.zone === 'frontier') {
+      diagnosticOverlays.setMode('power');
+    } else if (code === 'Digit4' && !isModalOpen() && state.zone === 'frontier') {
+      diagnosticOverlays.setMode('storage');
+    } else if (code === 'Digit5' && !isModalOpen() && state.zone === 'frontier') {
+      diagnosticOverlays.setMode('morale');
     } else if (code === 'Digit1') {
       decorationMode = decorationMode === 'sidewalk' ? 'none' : 'sidewalk';
       renderHud();
@@ -638,6 +654,7 @@ export function bootOverseer(): void {
     state.camera.y = EYE_HEIGHT;
     state.camera.topDown = false;
     verticalVel = 0;
+    diagnosticOverlays.setMode('none');
     el('start-overlay')?.classList.add('hidden');
     renderBuildPalette();
     renderHud();
@@ -831,6 +848,7 @@ export function bootOverseer(): void {
     }
 
     stepSimulation(state, dt);
+    diagnosticOverlays.update3D(state, dt);
     updateVisuals(ctx, state, dt);
 
     hudAccum += dt;
