@@ -640,7 +640,7 @@ export function updateVisuals(ctx: SceneContext, state: GameState, dt: number): 
       ctx.frontierGroup.add(mesh);
     }
     mesh.position.set(b.x, 0, b.z);
-    const baseHeight = b.kind === 'quantum_cube' ? 1.0 : 2.2;
+    const baseHeight = b.kind === 'quantum_cube' ? 1.0 : 1.4;
     const scaleY = b.complete ? baseHeight : (0.35 + 0.65 * b.progress) * baseHeight;
     mesh.scale.set(1.0, scaleY, 1.0);
   }

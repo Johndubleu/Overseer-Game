@@ -5,6 +5,7 @@ import {
   MISSION_DEFS,
   PASSIVE_REGROW_SECONDS,
   RECIPES,
+  TECH_TREE_NODES,
   UPKEEP_CYCLE_SECONDS,
   type ResourceKey,
 } from '../data/defs';
@@ -285,6 +286,11 @@ function evaluateMissions(state: GameState): void {
   for (const [id, ok] of checks) {
     if (ok && !done.has(id) && hasPrereqs(id)) {
       done.add(id);
+      // Automatically unlock tech associated with this mission if any
+      const tech = TECH_TREE_NODES.find((t: any) => t.missionId === id);
+      if (tech && !state.unlockedTechs.includes(tech.id)) {
+        state.unlockedTechs.push(tech.id);
+      }
     }
   }
   state.completedMissions = Array.from(done).sort((a, b) => a - b);

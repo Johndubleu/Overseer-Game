@@ -35,7 +35,10 @@ export interface Colonizer {
   carry: CarryItem | null;
   actionTimer: number;
   status: string;
+  path?: { x: number; z: number }[];
+  pathTarget?: { x: number; z: number };
 }
+
 
 export interface GameState {
   version: number;
@@ -368,20 +371,32 @@ export function applySaveData(state: GameState, raw: unknown): void {
   recomputeShelterMerges(state);
 }
 
-export function migrateSave(data: any): GameState {
-  if (typeof data !== 'object' || data === null) return data;
+export function migrateSave(data: unknown): GameState {
+  if (typeof data !== 'object' || data === null) return data as GameState;
   
+  const d = data as Record<string, unknown>;
+  
+  // Backfill priority for colonizers
+  if (Array.isArray(d.colonizers)) {
+    d.colonizers.forEach((c) => {
+      const colonizer = c as Record<string, unknown>;
+      if (colonizer && typeof colonizer.priority === 'undefined') {
+        colonizer.priority = 3;
+      }
+    });
+  }
+
   // Example migration: if version is missing or old, perform updates
-  let version = Number(data.version ?? 1);
+  let version = Number(d.version ?? 1);
   
   if (version < 2) {
     // Perform migrations for v1 -> v2 here
-    // Example: data.someNewField = someDefaultValue;
+    // Example: d.someNewField = someDefaultValue;
     version = 2;
   }
   
-  data.version = version;
-  return data as GameState;
+  d.version = version;
+  return d as unknown as GameState;
 }
 
 export function saveGameState(state: GameState): void {

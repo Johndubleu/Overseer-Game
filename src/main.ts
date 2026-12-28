@@ -1,3 +1,5 @@
+import './style.css';
+
 import * as THREE from 'three';
 import {
   BUILDING_DEFS,
@@ -448,7 +450,7 @@ export function bootOverseer(): void {
 
   // Pointer lock mouse look in first-person + raycast in Top-Down
   window.addEventListener('mousemove', (e) => {
-    if (document.pointerLockElement === ctx.renderer.domElement && !state.camera.topDown && state.zone === 'frontier') {
+    if (document.pointerLockElement === ctx.renderer.domElement && !state.camera.topDown && (state.zone === 'frontier' || state.zone === 'mind')) {
       const sensitivity = 0.0024;
       state.camera.yaw += e.movementX * sensitivity;
       state.camera.pitch = Math.max(
@@ -721,7 +723,11 @@ export function bootOverseer(): void {
       saveGameState(state);
       renderHud();
     }
-    // Update Recruit button UI
+    updateRecruitButtonUI();
+
+  });
+
+  function updateRecruitButtonUI() {
     const recruitBtn = el('recruit-colonizer') as HTMLButtonElement | null;
     if (recruitBtn) {
       const status = getRecruitStatus();
@@ -729,8 +735,13 @@ export function bootOverseer(): void {
       recruitBtn.textContent = status.message;
       recruitBtn.title = status.disabled ? status.message : 'Click to recruit a new colonizer';
     }
+  }
 
-  });
+  // Initial recruit button update
+  (function initRecruitUI() {
+    updateRecruitButtonUI();
+  })();
+
 
   // Recruit feedback helper
   function getRecruitStatus(): { disabled: boolean; message: string } {
@@ -822,6 +833,7 @@ export function bootOverseer(): void {
     if (hudAccum >= 0.25) {
       hudAccum = 0;
       renderHud();
+      updateRecruitButtonUI();
       updateHarvestUI();
     }
     requestAnimationFrame(loop);
